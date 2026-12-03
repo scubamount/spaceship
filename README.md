@@ -1,5 +1,7 @@
 # Spaceship Local: Plato’s Key transfer spike
 
+Steer your ideas in realtime, space pilot style!
+
 Can a tension knob learned on LFM3 steer Qwen without adding a style instruction to the story prompt? This branch keeps the original cockpit, instruments the two pinned local models, and uses a local Laravel Rust service to fit the transfer. **A successful fit is not evidence that the dial works.** The lab scores held-out continuations against unsteered, native, and shuffled-pair controls.
 
 **First measured result:** the recipient’s layer-8 residual moved in the commanded direction at both knob poles, but the transferred dial did not favor tense endings on average across four held-out stories. The native Qwen dial produced a positive average effect; the paired map did not beat the shuffled map. [Measured result and interpretation](docs/spike.md#first-measured-result) · [original browser report](docs/results/tension-layer-8.json).
