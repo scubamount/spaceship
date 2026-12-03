@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>text · style 01 · instrument</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Instrument · Spaceship design studies</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕹️</text></svg>" />
     <style>
       @font-face {
@@ -77,34 +78,91 @@
         margin: 0;
         font: inherit;
       }
-      header {
+      .study-head {
         display: grid;
-        grid-template-columns: 1fr auto;
-        gap: var(--gap) 32px;
-        padding-bottom: 24px;
+        grid-template-columns: minmax(22ch, 0.9fr) minmax(0, 1.1fr);
+        align-items: end;
+        gap: 28px 40px;
+        padding-bottom: 26px;
         border-bottom: var(--hair) solid var(--ink-4);
 
         h1 {
+          margin-top: 6px;
+          font-size: clamp(24px, 3.2vw, 40px);
+          line-height: 1.12;
+          letter-spacing: -0.06em;
+          font-weight: 500;
+        }
+      }
+      .study-path,
+      .study-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 6px 18px;
+      }
+      .study-path {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+        border-bottom: var(--hair) solid var(--ink-5);
+        padding-bottom: 10px;
+        color: var(--ink-2);
+      }
+      .study-head a {
+        color: var(--ink);
+        text-decoration-thickness: var(--hair);
+        text-underline-offset: 0.3em;
+      }
+      .study-kicker,
+      .index-title {
+        font-size: var(--fs-s);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ink-2);
+      }
+      .study-brief {
+        max-width: 64ch;
+        color: var(--ink-2);
+      }
+      .study-actions {
+        margin-top: 8px;
+      }
+      .index-title {
+        margin-block: 24px 8px;
+      }
+      .index-title + nav.experiments {
+        gap: 8px 24px;
+        margin: 0;
+        padding-block: 4px 20px;
+        font-size: var(--fs);
+
+        a {
+          color: var(--ink-2);
+        }
+        b,
+        a:is(:hover, [aria-current]) {
           color: var(--ink);
         }
-        p {
-          color: var(--ink-2);
-          max-width: 72ch;
-        }
-        h1 {
-          grid-column: 1 / -1;
-        }
+      }
+      :is(a, button):focus-visible,
+      #live-mode label:has(input:focus-visible) {
+        outline: 2px solid var(--ink);
+        outline-offset: 3px;
+      }
+      .scene-example {
+        display: grid;
+        gap: 12px;
       }
       section {
         display: grid;
-        grid-template-columns: 14ch 1fr;
+        grid-template-columns: 14ch minmax(0, 1fr);
         gap: 24px;
         padding-block: 32px;
         border-bottom: var(--hair) solid var(--ink-5);
 
         > h2 {
           font-size: var(--fs-s);
-          color: var(--ink-3);
+          color: var(--ink-2);
           text-transform: uppercase;
           letter-spacing: 0.06em;
         }
@@ -115,14 +173,14 @@
         }
       }
       .note {
-        color: var(--ink-3);
+        color: var(--ink-2);
         font-size: var(--fs-s);
         line-height: 16px;
         max-width: 64ch;
       }
       .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(var(--cell, 168px), 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--cell, 168px)), 1fr));
         gap: 1px;
       }
       .cell {
@@ -424,19 +482,24 @@
       .scene {
         position: relative;
         display: grid;
-        grid-template-columns: 24ch 64ch 24ch;
+        grid-template-columns: minmax(14ch, 1fr) minmax(0, 64ch) minmax(9ch, 1fr);
         justify-content: center;
         padding-block: 24px 140px;
         border: var(--hair) solid var(--ink-5);
 
         .column {
           grid-column: 2;
+          width: 100%;
         }
         > .knob {
           position: absolute;
           top: 0;
           left: 0;
           z-index: 2;
+        }
+        /* This example starts already pinned. Place the label at its sentence on the first frame. */
+        #scene-pin {
+          transition-property: --fill;
         }
         &:has(.att:hover) .att:not(:hover) {
           opacity: 0.4;
@@ -656,11 +719,107 @@
           color: var(--ink-3);
         }
       }
+      @media (width < 1000px) {
+        .scene #scene-pin > span {
+          width: 10ch;
+        }
+        .scene #scene-future > span {
+          top: calc(100% + var(--gap));
+          right: 0;
+          left: auto;
+          translate: 0;
+        }
+      }
+      @media (width < 720px) {
+        .study-head {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+        section {
+          gap: 12px;
+          padding-block: 24px;
+        }
+        section > h2 {
+          display: flex;
+          align-items: baseline;
+          gap: 1ch;
+        }
+        .scene {
+          grid-template-columns: 10ch minmax(0, 1fr) 8ch;
+        }
+        .scene #scene-pin > span {
+          width: 7.25ch;
+          font-size: var(--fs-xs);
+        }
+        .ramp {
+          grid-auto-flow: row;
+          grid-template-columns: repeat(auto-fit, minmax(8ch, 1fr));
+        }
+        .specimen {
+          grid-template-columns: 5ch minmax(0, 1fr) 12ch;
+          column-gap: 10px;
+        }
+        .spec {
+          grid-template-columns: 14ch minmax(0, 1fr);
+        }
+      }
     </style>
     <link rel="stylesheet" href="shared.css" />
   </head>
   <body>
     <main>
+      <header class="study-head">
+        <nav class="study-path" aria-label="Spaceship navigation">
+          <span><a href="../">Spaceship cockpit</a> / Design studies</span>
+          <a href="illustrations.html">Illustrated interaction guide</a>
+        </nav>
+        <div>
+          <p class="study-kicker">Style study 01 / 04</p>
+          <h1>Instrument</h1>
+        </div>
+        <div>
+          <p class="study-brief">Five shades of white, no accent color. Lines link words to knobs; the mark under your pointer brightens.</p>
+          <p class="study-actions"><a href="#fan">Try the steering fan</a><a href="#study-index">Browse the studies</a></p>
+        </div>
+      </header>
+
+      <section>
+        <h2><b>In the story</b>Live composition</h2>
+        <div class="scene-example">
+          <div class="scene" id="scene">
+            <p class="column" id="scene-column">
+              <span style="--influence: 0.15">The lighthouse keeper counted the ships twice. </span
+              ><span style="--influence: 0.92" class="pinned-sentence" data-pin>Fog had come in early that evening, and the radio was silent. </span
+              ><span style="--influence: 0.4"
+                >She lit the lamp by hand,
+                <span class="att" data-i="0"
+                  ><span class="s2">the way </span><span class="s4">her </span><u class="s5" data-k="0">father</u><span class="s4"> had </span
+                  ><span class="s2">taught her</span></span
+                >, and waited for the horn. </span
+              ><span style="--influence: 0.08">Nothing answered. </span
+              ><span style="--influence: 0.7" data-under
+                >Somewhere past the
+                <span class="att" data-i="1"><span class="s3">breakwater, an </span><u class="s5" data-k="1">engine</u><span class="s3"> idled</span></span> and
+                then cut out<i class="caret"></i
+              ></span>
+            </p>
+            <svg class="overlay" aria-hidden="true"><g id="scene-links"></g></svg>
+            <button class="knob" id="scene-main" type="button" aria-label="main knob"></button>
+            <button class="knob future" data-tuned id="scene-future" type="button" style="--fill: 0.64" aria-label="future knob">
+              <span>tension → tense <b>64%</b></span>
+            </button>
+            <button class="knob future" data-pinned data-side="left" id="scene-pin" type="button" style="--fill: 0.81" aria-label="pinned knob">
+              <span>mood → dark <b>81% realized</b></span>
+            </button>
+          </div>
+          <p class="note">
+            Hover over the main knob to see the sentences change weight. Point at a boxed phrase to follow its line to the knob. The dashed underline ties a
+            pinned control to its sentence.
+          </p>
+        </div>
+      </section>
+
+      <h2 class="index-title" id="study-index">Study index</h2>
       <nav class="experiments" aria-label="experiments">
         <p>
           <b>style</b>
@@ -698,13 +857,6 @@
           <a href="tray-3.html">gauges</a>
         </p>
       </nav>
-      <header>
-        <h1>text / style 01 — instrument</h1>
-        <p>
-          No accent color. Hierarchy comes from five steps of white ink and two stroke weights only. Every line is a measuring instrument: rims carry
-          graduations, links carry strength ticks, and every value has a number. Whatever the user touches goes to full white; everything else steps back.
-        </p>
-      </header>
 
       <section>
         <h2><b>01</b>tokens</h2>
@@ -760,45 +912,8 @@
           </dl>
         </div>
       </section>
-
       <section>
-        <h2><b>02</b>composition</h2>
-        <div style="display: grid; gap: 12px">
-          <div class="scene" id="scene">
-            <p class="column" id="scene-column">
-              <span style="--influence: 0.15">The lighthouse keeper counted the ships twice. </span
-              ><span style="--influence: 0.92" class="pinned-sentence" data-pin>Fog had come in early that evening, and the radio was silent. </span
-              ><span style="--influence: 0.4"
-                >She lit the lamp by hand,
-                <span class="att" data-i="0"
-                  ><span class="s2">the way </span><span class="s4">her </span><u class="s5" data-k="0">father</u><span class="s4"> had </span
-                  ><span class="s2">taught her</span></span
-                >, and waited for the horn. </span
-              ><span style="--influence: 0.08">Nothing answered. </span
-              ><span style="--influence: 0.7" data-under
-                >Somewhere past the
-                <span class="att" data-i="1"><span class="s3">breakwater, an </span><u class="s5" data-k="1">engine</u><span class="s3"> idled</span></span> and
-                then cut out<i class="caret"></i
-              ></span>
-            </p>
-            <svg class="overlay" aria-hidden="true"><g id="scene-links"></g></svg>
-            <button class="knob" id="scene-main" type="button" aria-label="main knob"></button>
-            <button class="knob future" data-tuned id="scene-future" type="button" style="--fill: 0.64" aria-label="future knob">
-              <span>tension → tense <b>64%</b></span>
-            </button>
-            <button class="knob future" data-pinned data-side="left" id="scene-pin" type="button" style="--fill: 0.81" aria-label="pinned knob">
-              <span>mood → dark <b>81% realized</b></span>
-            </button>
-          </div>
-          <p class="note">
-            Hover the main knob: sentences re-weigh by influence on the sentence under it (200 → 800). Hover an attention box: it and its link stay at full ink,
-            the others recede to .40. Pinned knob sits in the margin level with its sentence, which carries the dashed underline.
-          </p>
-        </div>
-      </section>
-
-      <section>
-        <h2><b>03</b>main knob</h2>
+        <h2><b>02</b>main knob</h2>
         <div class="grid">
           <div class="cell">
             <figure><button class="knob" type="button"></button></figure>
@@ -830,7 +945,7 @@
       </section>
 
       <section>
-        <h2><b>04</b>future knob</h2>
+        <h2><b>03</b>future knob</h2>
         <div class="grid" style="--cell: 200px">
           <div class="cell">
             <figure>
@@ -887,8 +1002,8 @@
         </div>
       </section>
 
-      <section>
-        <h2><b>05</b>fan hud</h2>
+      <section id="fan">
+        <h2><b>04</b>Steering fan</h2>
         <div style="display: grid; gap: 24px">
           <div class="live">
             <div class="stage" id="live-stage" style="--stage-h: 380px"></div>
@@ -910,8 +1025,8 @@
               </div>
               <button class="text" id="live-reset" type="button">respawn</button>
               <p class="note">
-                Drag the dashed knob. Angle picks the value, distance sets strength; the link is a ruler in 10% steps. While choosing, carry a name through the
-                rim to take it. Release to start realizing.
+                Drag the dashed knob toward a name and past the rim to select it. Swing around the fan to set the value; pull farther to increase its strength.
+                Release to see the response.
               </p>
             </aside>
           </div>
@@ -920,7 +1035,7 @@
       </section>
 
       <section>
-        <h2><b>06</b>text marks</h2>
+        <h2><b>05</b>text marks</h2>
         <div class="grid" style="--cell: 260px">
           <div class="cell">
             <figure>
@@ -965,7 +1080,7 @@
       </section>
 
       <section>
-        <h2><b>07</b>motion</h2>
+        <h2><b>06</b>motion</h2>
         <dl class="spec">
           <dt>120ms linear</dt>
           <dd>hover rings, link emphasis, dimming. Must feel instantaneous; never eased.</dd>
@@ -986,6 +1101,8 @@
       const SWING = Math.PI / 3
       const RANGE = 160
       const LABEL_GAP = 12
+      // Nine glyphs (“lingering”) in the study's 10px label font, plus room for its highlight.
+      const LABEL_ROOM = 60
       const GRADUATIONS = 20
       const SCALE_NUMERALS = false
       const MENU = [
@@ -1045,7 +1162,7 @@
       function renderHud(g, s) {
         g.replaceChildren()
         const minD = s.mainR + s.futR
-        const rim = minD + RANGE
+        const rim = minD + s.range
         const reach = SWING + Math.PI / 9
         const outer = rim + 80
         const a = onFan(s.c, -reach, outer)
@@ -1053,7 +1170,7 @@
         svg("path", { class: "backdrop", d: `M${s.c.x},${s.c.y}L${a.x},${a.y}A${outer},${outer} 0 0 0 ${b.x},${b.y}Z` }, g)
 
         for (const f of [0.25, 0.5, 0.75]) {
-          const r = minD + f * RANGE
+          const r = minD + f * s.range
           svg("path", { class: "ring", d: arcPath(s.c, r, -SWING, SWING) }, g)
           const p = onFan(s.c, -SWING - 0.05, r)
           const t = svg("text", { class: "ring-label", x: p.x, y: p.y, "text-anchor": "end", "dominant-baseline": "middle" }, g)
@@ -1062,7 +1179,7 @@
 
         const rimPath = svg("path", { class: "rim", d: arcPath(s.c, rim, -SWING, SWING) }, g)
         const position = clamp01((s.swing + SWING) / (2 * SWING))
-        const strength = clamp01((s.dist - minD) / RANGE)
+        const strength = clamp01((s.dist - minD) / s.range)
 
         const ticks = []
         const majors = []
@@ -1108,7 +1225,7 @@
           const perp = s.swing + Math.PI / 2
           const d = []
           for (let i = 1; i <= 10; i++) {
-            const r = minD + (i / 10) * RANGE - s.futR
+            const r = minD + (i / 10) * s.range - s.futR
             if (r > s.dist - s.futR) break
             const p = onFan(s.c, s.swing, r)
             const len = i % 5 === 0 ? 4 : 2
@@ -1138,16 +1255,24 @@
         const label = document.createElement("span")
         future.append(label)
         stage.append(main, future)
-        const state = { ...initial }
+        const state = { ...initial, range: RANGE }
         let hud = !interactive
         let realizeTimer
 
         const place = (knob, p) => (knob.style.translate = `${p.x - knob.offsetWidth / 2}px ${p.y - knob.offsetHeight / 2}px`)
 
-        function draw() {
+        function fitStage() {
           state.c = { x: stage.clientWidth / 2, y: 64 }
           state.mainR = main.offsetWidth / 2
           state.futR = future.offsetWidth / 2
+          const minD = state.mainR + state.futR
+          const range = Math.max(1, Math.min(RANGE, (state.c.x - LABEL_ROOM) / Math.sin(SWING) - LABEL_GAP - minD))
+          state.dist = minD + (state.dist - minD) * (range / state.range)
+          state.range = range
+          draw()
+        }
+
+        function draw() {
           place(main, state.c)
           place(future, onFan(state.c, state.swing, state.dist))
           const tuned = state.phase !== "choosing"
@@ -1186,7 +1311,10 @@
             const r = stage.getBoundingClientRect()
             const dx = e.clientX - r.left - state.c.x
             const dy = e.clientY - r.top - state.c.y
-            return { dist: Math.max(state.mainR + state.futR, Math.min(Math.hypot(dx, dy), state.mainR + state.futR + RANGE + 24)), angle: Math.atan2(dx, dy) }
+            return {
+              dist: Math.max(state.mainR + state.futR, Math.min(Math.hypot(dx, dy), state.mainR + state.futR + state.range + 24)),
+              angle: Math.atan2(dx, dy),
+            }
           }
           future.addEventListener("pointerenter", () => {
             hud = true
@@ -1214,7 +1342,7 @@
             if (state.phase === "choosing" && state.menu) {
               const p = clamp01((clamped + SWING) / (2 * SWING))
               state.candidate = Math.abs(angle) <= SWING ? indexAt(state.menu.length, p) : undefined
-              if (state.candidate !== undefined && dist >= state.mainR + state.futR + RANGE) {
+              if (state.candidate !== undefined && dist >= state.mainR + state.futR + state.range) {
                 state.dim = state.menu[state.candidate]
                 state.phase = "tuning"
               }
@@ -1243,7 +1371,7 @@
 
         function reset(next) {
           clearInterval(realizeTimer)
-          Object.assign(state, next, { realized: undefined, candidate: undefined })
+          Object.assign(state, next, { range: RANGE, realized: undefined, candidate: undefined })
           if (state.phase === "choosing" && !next.menu) {
             state.menu = undefined
             state.loading = 0
@@ -1256,11 +1384,11 @@
             }
             requestAnimationFrame(tick)
           }
-          draw()
+          fitStage()
         }
 
-        addEventListener("resize", draw)
-        draw()
+        addEventListener("resize", fitStage)
+        fitStage()
         return { reset, draw }
       }
 

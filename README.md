@@ -1,14 +1,50 @@
-# Spaceship Local: Plato’s Key transfer spike
+# Spaceship Local
 
 Steer ideas like a space pilot!
 
-Can a tension knob learned on LFM3 steer Qwen without adding a style instruction to the story prompt? This branch keeps the original cockpit, instruments the two pinned local models, and uses a local Laravel Rust service to fit the transfer. **A successful fit is not evidence that the dial works.** The lab scores held-out continuations against unsteered, native, and shuffled-pair controls.
+Spaceship Local is a browser cockpit for exploring where a story could go next. Scrub through the text with a playhead, then pull out a dial to steer what comes after it.
 
-**First measured result:** the recipient’s layer-8 residual moved in the commanded direction at both knob poles, but the transferred dial did not favor tense endings on average across four held-out stories. The native Qwen dial produced a positive average effect; the paired map did not beat the shuffled map. [Measured result and interpretation](docs/spike.md#first-measured-result) · [original browser report](docs/results/tension-layer-8.json).
+**[Try the original simulator](https://chuanqisun.github.io/spaceship/) · [See the four controls in motion](#four-cockpit-controls) · [Run this fork](#run-the-spike) · [Read the transfer result](#transfer-result)**
+
+![Spaceship’s original cockpit with a circular playhead set into the text](./extra/screencast.gif)
+
+_The original Spaceship IDE in motion. The GIFs and videos show the original interface, not this fork’s transfer experiment._
+
+## Demos
+
+Watch the original Spaceship IDE on [YouTube](https://www.youtube.com/watch?v=3WmNLWUmcnY) or [Instagram](https://www.instagram.com/reels/DfyQPhFtW-z/). The original public demo starts in the simulator; it does not include the transfer lab.
+
+## Upstream cockpit
+
+[Spaceship Local](https://github.com/philippe-page/spaceship-local) brought [Chuanqi Sun’s Spaceship IDE](https://github.com/chuanqisun/spaceship) to WebGPU. This fork keeps its three ways to fly:
+
+- **Simulator:** Try the controls with simulated text. No model download or API keys.
+- **Hosted flight:** Steer by changing the prompts sent to Cerebras and Gemini. Bring your own API keys; the cockpit stores them in this browser’s local storage.
+- **Local:** Run a model in the browser. The dials act on its internal signals rather than adding instructions to the story prompt.
+
+### Local mode
+
+In the cockpit tray, choose **mode**, pick a local model, and select **launch**. The first launch downloads the selected model and caches it in this browser. Local mode uses WebGPU and needs no API keys. See the [local engine notes](./src/engine/README.md) for supported models and hardware requirements.
+
+**Open the fan:** Move the main knob forward into the text. Click and release, then immediately press again in the same spot. Hold still for about half a second until the fan opens. Without releasing, drag outward through the label you want, then let go.
+
+## Plato’s Key transfer
+
+Can a control found in one model work in another? This fork fits a map from LFM3’s tension control to Qwen3.5’s layer 8 using shared story openings. It tests whether the mapped control changes what Qwen favors next, without adding style instructions to the story prompt.
+
+### Transfer result
+
+**The dial moved Qwen’s internal state in both directions, but did not make it favor tense endings on average across four held-out stories.** Qwen’s native dial had a positive average effect; the paired map did not beat a map fitted with shuffled pairs. That is a negative result for this setup, not a verdict on cross-model steering.
+
+![Qwen cockpit crop with the model’s layer readout beside the tension knob](docs/images/tension-knob.png)
+
+_The mapped dial in the cockpit. The layer readout shows where the control acts; the story scores come from the lab._
+
+[Experiment design and measured results](docs/spike.md) · [Browser report (JSON)](docs/results/tension-layer-8.json)
 
 ## Run the spike
 
-Use Rust 1.99 or newer and a current Node.js with npm. From the repository root:
+From the repository root, with Rust 1.99 or newer and a current Node.js with npm:
 
 ```sh
 npm ci
@@ -16,63 +52,54 @@ npm run build
 cargo run --locked --manifest-path web/Cargo.toml
 ```
 
-Open `http://127.0.0.1:4179/` and select **transfer lab** in the cockpit tray. **Check the fit** exercises the real Rust route with a known rotation; it needs no GPU or model weights. **Run model experiment** is separate: first use fetches about 2.47 GB of model weights plus runtime files. It requires a WebGPU browser with `shader-f16`. No API keys or Laravel Cloud account are needed.
+1. Open the [local cockpit](http://127.0.0.1:4179/spaceship/) and choose **transfer lab** in the tray, or open the [lab directly](http://127.0.0.1:4179/spaceship/transfer.html).
+2. Select **Check the fit** to test the local Rust service with a known rotation. No GPU or weights needed. The expected result is rank `2`, scale `2`, and direction `[0, 2, 0]`.
+3. Separately, select **Run model experiment** to compare no steering, Qwen’s native steering, paired transfer, and shuffled-pair transfer. The first run fetches about **2.47 GB of model weights** plus runtime files. Use a WebGPU browser with `Float16Array` and GPU support for `shader-f16`. No API keys or cloud account are required. Choose **Download JSON report** to keep your scores.
+4. To try the mapped dial yourself, choose **Use mapped tension in cockpit** after the run and pull out **tension** from the fan if offered. This saves the fitted direction in your browser and opens Qwen with the mapped control. The ordinary cockpit URL leaves local steering native.
 
-The model run compares one fixed donor, recipient, story dimension, and zero-based layer. Download its JSON report before leaving the page. **Use mapped tension in cockpit** saves the measured direction in this browser and launches the recipient. Opening the ordinary cockpit URL leaves native steering unchanged.
+[Spaceship IDE research notes](docs/research/spaceship.md) · [Spaceship Local research notes](docs/research/spaceship-local.md) · [Plato’s Key](docs/research/platos-key.md) · [Laravel Rust](docs/research/laravel-rust.md)
 
-[Experiment design and acceptance](docs/spike.md) · [Spaceship IDE](docs/research/spaceship.md) · [Spaceship Local](docs/research/spaceship-local.md) · [Plato’s Key](docs/research/platos-key.md) · [Laravel Rust](docs/research/laravel-rust.md)
+## Four cockpit controls
 
-## Upstream cockpit
+Open the [interactive guide](http://127.0.0.1:4179/spaceship/extra/illustrations.html) with the local server running. Each study has a slider for scrubbing the animation.
 
-[Spaceship Local](https://github.com/philippe-page/spaceship-local) is the WebGPU fork of [Spaceship IDE](https://github.com/chuanqisun/spaceship). The original simulator, hosted flight mode, and native local mode remain available. The demos below show the original project, not this transfer experiment.
+### Focus monitor
 
-![Screencast](./extra/screencast.gif)
+![Meters light up beside lines of text as the focus moves](./extra/clips/focus-monitor.gif)
 
-## Demos
+_Move the focus to a phrase and watch the meters beside the related lines change._
 
-Watch on [Instagram](https://www.instagram.com/reels/DfyQPhFtW-z/) and [YouTube](https://www.youtube.com/watch?v=3WmNLWUmcnY). You can try the simulator at [https://chuanqisun.github.io/spaceship/](https://chuanqisun.github.io/spaceship/) with the option to go live with your API keys for Cerebras and Gemini. Keys stay in your browser local storage. Do it at your own risk.
+### Attention lock
 
-## Local mode
+![A boxed keyword is dragged with a line connecting it to the main knob](./extra/clips/attention-lock.gif)
 
-Flight mode steers hosted models through their prompts. Local mode runs a small open model in the page itself, on WebGPU, and works on the model's internals instead, with the same interface: the future knobs add steering vectors to its activations, the attention boxes bias its attention, and the readouts come from its own attention weights and likelihoods. It needs no keys and nothing installed: pick the model in the launch dialog, and the browser downloads it once and keeps it.
+_Give a chosen phrase more weight in what comes next._
 
-The models, how each interaction works inside them, and what has and has not been tried are in [src/engine/README.md](./src/engine/README.md).
+### Future vector steering
 
-## Conjecture
+![A smaller dial is pulled from the main knob and swung through a fan of labels](./extra/clips/future-steering.gif)
 
-> In the near future, LLM and Decision Models will reach 60 FPS interactivity.
+_Pick a dimension, then turn to choose a direction and pull farther to make the push stronger._
 
-When that happens, what new interaction paradigms will unlock? This project demonstrates plausible and desirable interactions for that future.
+### Realtime regeneration
 
-1. **Focus monitor**: can we visualize what LLM is paying attention to, and use that to guide human's focus towards what's important?
+![The playhead moves backward and a different continuation appears after it](./extra/clips/realtime-regeneration.gif)
 
-   ![focus monitor](./extra/clips/focus-monitor.gif)
-
-2. **Attention lock**: can we force LLM to pay more attention to specific phrases so as to bias its future behavior?
-
-   ![attention lock](./extra/clips/attention-lock.gif)
-
-3. **Future Vector Steering**: can we decompose the task into eigenvectors, independently tune each, and re-compose them to influence the incoming text?
-
-   ![future steering](./extra/clips/future-steering.gif)
-
-4. **Realtime re-generation**: when text generation is cheap and fast, can we explore alternative futures by scrubbing?
-
-   ![realtime regeneration](./extra/clips/realtime-regeneration.gif)
+_Rewind to a point in the story and try another continuation._
 
 ## Design process
 
-I used Claude Code for most of the implementation but stayed hands-on for the UI/UX. I iterate using interactive style swatches, a technique where I prompt AI to give me diverse options of designs, I provide feedback, and it iterates. You can see the design artifacts in the [extra page](https://chuanqisun.github.io/spaceship/extra/style-1.html).
+Chuanqi Sun used interactive swatches to develop the original interface. Explore the [original design swatches](https://chuanqisun.github.io/spaceship/extra/style-1.html) or open this fork’s [local design workbench](http://127.0.0.1:4179/spaceship/extra/style-1.html) with the server running.
 
-To achieve the realtime experience, I have to use aggressive speculative generation and manage cache invalidation based on user interactions. For example, when the main knob moves backward, I have to empty future texts and cancel ongoing requests. There are many considerations like this throughout the system and that took a lot of human judgement - claude didn't one shot them.
+The playhead feels immediate because the cockpit prepares text ahead of it. When you scrub back and pause, it discards the unused draft and writes a different continuation from that point.
 
-## Theory
+### Theory
 
-I'm currently focusing on systems that help human shape ideas in realtime. This project is a small step towards my [upcoming thesis](https://code.chuanqisun.com/master-thesis/) at the MIT Media Lab, where I investigate how semantic and symbolic systems can be coupled to enhance human creativity, agency, and joy of craft.
+The cockpit is part of Sun’s [MIT Media Lab thesis work](https://code.chuanqisun.com/master-thesis/) on tools that let people shape ideas in real time.
 
 ## Community
 
-This repo can be the conceptual launchpad for new designs and applications. Here is what the community has built. Open a PR to add yours!
+Projects built on or inspired by Spaceship:
 
 - [Spaceship Writer](https://marketplace.visualstudio.com/items?itemName=brentlee-personal.spaceship-writer), a VSCode Extension by [brentlee](https://github.com/brentlee-personal), an independent adaptation of Chuanqi Sun’s Future Vector Steering design ([Source](https://github.com/brentlee-personal/spaceship-vscode) · [Demo in VS Code on Linux](https://github.com/brentlee-personal/spaceship-vscode/releases/download/v0.3.0/spaceship-writer-0.3.0-linux.mp4))
 - [Spaceship Lime](https://spaceship-lime.vercel.app), steer local models in browser, by [Philippe](https://github.com/philippe-page)

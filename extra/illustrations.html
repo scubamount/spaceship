@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Spaceship · illustrations</title>
+    <title>Spaceship · illustrated field guide</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕹️</text></svg>" />
     <style>
       @font-face {
@@ -30,7 +30,7 @@
       }
       body {
         margin: 0;
-        padding: 48px 32px 96px;
+        padding: 32px 32px 80px;
         background: var(--bg);
         color: var(--ink);
         font:
@@ -39,33 +39,135 @@
           monospace;
         -webkit-font-smoothing: antialiased;
       }
-      main {
-        display: grid;
-        gap: calc(var(--gap) * 8);
+      .guide {
         max-width: 960px;
-        margin: 0 auto;
+        margin-inline: auto;
       }
-      header p,
-      figcaption p {
+      .guide-header {
+        margin-bottom: 28px;
+      }
+      .guide-masthead {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 6px 24px;
+        margin-bottom: 12px;
+      }
+      .guide-kicker {
         margin: 0;
         color: var(--ink-2);
-        max-width: 72ch;
+        font-size: 0.75rem;
+        line-height: 1.25rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
       }
-      h1,
-      h2 {
+      .guide-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+      }
+      .guide a {
+        color: var(--ink);
+        text-decoration-color: var(--ink-3);
+        text-underline-offset: 0.25em;
+      }
+      .guide a:hover {
+        text-decoration-color: currentColor;
+      }
+      .guide :is(a, figure, input[type="range"]):focus-visible {
+        outline: 2px solid var(--hot);
+        outline-offset: 3px;
+      }
+      .guide h1 {
         margin: 0 0 var(--gap);
-        font: inherit;
+        font-size: clamp(1.875rem, 5vw, 2.75rem);
+        font-weight: 650;
+        line-height: 1.25;
+        letter-spacing: -0.04em;
       }
-      h2 b {
-        color: var(--ink-3);
-        font-weight: inherit;
-      }
-      figure {
-        display: grid;
-        gap: calc(var(--gap) * 2);
+      .guide-lede {
         margin: 0;
+        font-size: 0.875rem;
+        line-height: 1.375rem;
       }
-      svg {
+      .guide-note {
+        margin: 4px 0 0;
+        color: var(--ink-2);
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+      }
+      .guide-index {
+        margin-top: 16px;
+        border-block: var(--hair) solid var(--ink-4);
+      }
+      .guide-index ol {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        column-gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .guide-index a {
+        display: flex;
+        align-items: baseline;
+        gap: var(--gap);
+        padding-block: 6px;
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+      }
+      .guide-index span,
+      .guide figcaption h2 span {
+        color: var(--ink-2);
+        font-size: 0.75rem;
+      }
+      .guide figure {
+        display: grid;
+        gap: var(--gap);
+        margin: 0;
+        scroll-margin-top: 16px;
+      }
+      .guide figure + figure {
+        margin-top: 36px;
+        padding-top: 24px;
+        border-top: var(--hair) solid var(--ink-5);
+      }
+      .guide figure:target h2 span {
+        color: var(--hot);
+      }
+      .guide figcaption {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+        align-items: baseline;
+        gap: 6px 24px;
+        margin-bottom: 4px;
+      }
+      .guide figcaption h2 {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+        line-height: 1.625rem;
+      }
+      .guide figcaption p {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 0.875rem;
+        line-height: 1.375rem;
+      }
+      .guide figcaption p + p {
+        margin-top: 6px;
+      }
+      .guide figcaption strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .guide figure > svg {
         display: block;
         width: 100%;
         height: auto;
@@ -73,70 +175,125 @@
         font: inherit;
         white-space: pre;
       }
-      input[type="range"] {
+      .guide-scrubber {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        color: var(--ink-2);
+        font-size: 0.75rem;
+      }
+      .guide-scrubber input[type="range"] {
         width: 100%;
+        min-height: 32px;
         margin: 0;
         accent-color: var(--hot);
+      }
+      @media (max-width: 700px) {
+        body {
+          padding: 24px 16px 64px;
+        }
+        .guide-index ol {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .guide figcaption {
+          grid-template-columns: minmax(0, 1fr);
+        }
       }
     </style>
   </head>
   <body>
-    <main>
-      <header>
-        <h1>Spaceship, illustrated</h1>
-        <p>Four ideas for steering a text model at 60 FPS, each drawn as a loop. Drag the slider under a figure to scrub it.</p>
+    <main class="guide">
+      <header class="guide-header">
+        <div class="guide-masthead">
+          <p class="guide-kicker">Spaceship / Field guide</p>
+          <nav class="guide-links" aria-label="Spaceship pages">
+            <a href="../">Cockpit</a>
+            <a href="style-1.html">Instrument workbench</a>
+          </nav>
+        </div>
+        <h1>Steering a story</h1>
+        <p class="guide-lede">The playhead marks where you are in the story. The controls around it steer what comes next.</p>
+        <p class="guide-note">Scrub each loop with its slider or arrow keys. These are illustrations, not a live model run.</p>
+        <nav class="guide-index" aria-label="Illustrated studies">
+          <ol>
+            <li>
+              <a href="#focus-monitor"><span aria-hidden="true">01</span> Focus monitor</a>
+            </li>
+            <li>
+              <a href="#attention-lock"><span aria-hidden="true">02</span> Attention lock</a>
+            </li>
+            <li>
+              <a href="#future-steering"><span aria-hidden="true">03</span> Future steering</a>
+            </li>
+            <li>
+              <a href="#realtime-regeneration"><span aria-hidden="true">04</span> Regeneration</a>
+            </li>
+          </ol>
+        </nav>
       </header>
-      <figure data-scene="focus-monitor">
-        <svg viewBox="0 0 640 300" role="img" aria-label="The rail of meters beside the text swings to whatever the hand is on"></svg>
-        <input type="range" min="0" step="0.01" aria-label="scrub the focus monitor illustration" />
+      <figure id="focus-monitor" data-scene="focus-monitor" aria-labelledby="focus-monitor-title" tabindex="-1">
         <figcaption>
-          <h2><b>1</b> focus monitor</h2>
+          <h2 id="focus-monitor-title"><span aria-hidden="true">01</span> Focus monitor</h2>
+          <p>Watch the meters shift as the pointer leaves the knob and hovers over a boxed phrase. Lines that connect to that phrase brighten.</p>
+        </figcaption>
+        <svg viewBox="0 0 640 300" role="img" aria-label="Meters and story lines brighten as the pointer shifts focus between the knob and boxed phrases"></svg>
+        <label class="guide-scrubber">
+          Scrub
+          <input type="range" min="0" step="0.01" aria-label="scrub the focus monitor illustration" />
+        </label>
+      </figure>
+      <figure id="attention-lock" data-scene="attention-lock" aria-labelledby="attention-lock-title" tabindex="-1">
+        <figcaption>
+          <h2 id="attention-lock-title"><span aria-hidden="true">02</span> Attention lock</h2>
           <p>
-            A meter beside every line shows how strongly it connects to what you are on: the sentence at the knob, or a box you hover. Lines that matter
-            brighten, so your eye goes where the model's attention goes.
+            Expanding the knob reveals linked phrases. Watch the pointer drag a highlight from “wick” to “daughter.” Only the text after the knob is rewritten
+            to pick up the new keyword.
           </p>
         </figcaption>
+        <svg viewBox="0 0 640 300" role="img" aria-label="A box moves from wick to daughter, and the new text after the knob picks up that keyword"></svg>
+        <label class="guide-scrubber">
+          Scrub
+          <input type="range" min="0" step="0.01" aria-label="scrub the attention lock illustration" />
+        </label>
       </figure>
-      <figure data-scene="attention-lock">
-        <svg viewBox="0 0 640 300" role="img" aria-label="Attention boxes around key phrases bias the text that comes after the knob"></svg>
-        <input type="range" min="0" step="0.01" aria-label="scrub the attention lock illustration" />
+      <figure id="future-steering" data-scene="future-steering" aria-labelledby="future-steering-title" tabindex="-1">
         <figcaption>
-          <h2><b>2</b> attention lock</h2>
-          <p>
-            Expanding the knob boxes the phrases the model leans on, each wired to the knob. Drag a box to move its keyword, and the future past the knob is
-            written again around the locked words.
-          </p>
+          <h2 id="future-steering-title"><span aria-hidden="true">03</span> Future steering</h2>
+          <div>
+            <p>
+              <strong>In the cockpit:</strong> Click the main knob and release. Press again right away in the same spot and hold still for about half a second.
+              Once the fan opens, keep holding and pull toward a label to choose it.
+            </p>
+            <p>
+              In the drawing, angle sets the value (calm to dread) and distance sets its strength. The small knob fills as the story matches the setting, then
+              pins to the sentence that matched.
+            </p>
+          </div>
         </figcaption>
-      </figure>
-      <figure data-scene="future-steering">
         <svg
           viewBox="0 0 640 340"
           role="img"
-          aria-label="A future knob is pulled out of the main knob, tuned on a fan of dimensions, then pinned once the text fulfills it"
+          aria-label="A fan opens at the main knob. A smaller knob sets the tension, fills, then pins beside a matching sentence."
         ></svg>
-        <input type="range" min="0" step="0.01" aria-label="scrub the future vector steering illustration" />
-        <figcaption>
-          <h2><b>3</b> future vector steering</h2>
-          <p>
-            Hold the knob to pull out a future knob. Carry it through the fan to pick a dimension; its swing sets the value, its reach the strength. As the text
-            streams in, the knob fills with how surely it is fulfilled, then pins to the sentence that delivered it.
-          </p>
-        </figcaption>
+        <label class="guide-scrubber">
+          Scrub
+          <input type="range" min="0" step="0.01" aria-label="scrub the future vector steering illustration" />
+        </label>
       </figure>
-      <figure data-scene="realtime-regeneration">
-        <svg
-          viewBox="0 0 640 300"
-          role="img"
-          aria-label="Scrubbing back discards the future and a new one streams in, growing a tree of explored futures"
-        ></svg>
-        <input type="range" min="0" step="0.01" aria-label="scrub the realtime re-generation illustration" />
+      <figure id="realtime-regeneration" data-scene="realtime-regeneration" aria-labelledby="regeneration-title" tabindex="-1">
         <figcaption>
-          <h2><b>4</b> realtime re-generation</h2>
+          <h2 id="regeneration-title"><span aria-hidden="true">04</span> Scrub and regenerate</h2>
           <p>
-            The knob is a playhead over text that is already written ahead. Scrub back and rest: the future past it is thrown away and a new one streams in,
-            fast enough to browse alternatives like frames.
+            The knob marks your reading position. Drag it back and pause: the text before it stays put while a different continuation streams in. The branches
+            show the alternatives visited in the loop.
           </p>
         </figcaption>
+        <svg viewBox="0 0 640 300" role="img" aria-label="The knob moves back through the story, and a branch diagram grows as new continuations appear"></svg>
+        <label class="guide-scrubber">
+          Scrub
+          <input type="range" min="0" step="0.01" aria-label="scrub the realtime re-generation illustration" />
+        </label>
       </figure>
     </main>
     <script type="module">
