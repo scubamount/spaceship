@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Transfer lab · Spaceship Local</title>
+    <style>
+      :root { color-scheme: dark; background: #101210; color: #e6e8de; font: 16px/1.52 system-ui, sans-serif; --line: #3c4139; --quiet: #bcc2b5; --key: #ff9166; }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      main { width: min(880px, 100% - 2.5rem); margin: auto; padding: 1.5rem 0 3rem; }
+      nav, .row, .actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem 1.1rem; }
+      nav { justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: .8rem; }
+      nav, .eyebrow, dt, th, output, code, button { font-family: ui-monospace, monospace; }
+      a { color: inherit; text-underline-offset: .18em; }
+      a:hover, nav span { color: var(--key); }
+      .eyebrow, dt, th { font-size: .75rem; line-height: 1.5; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+      .eyebrow { color: var(--key); margin: 0 0 .5rem; }
+      h1 { font-size: clamp(2.25rem, 6vw, 3.8rem); line-height: 1.03; letter-spacing: -.055em; margin: 0; }
+      h2 { font-size: 1.25rem; margin: 0; }
+      header { padding: 2.2rem 0 1.4rem; }
+      header > p:last-child { max-width: 64ch; color: var(--quiet); margin-bottom: 0; }
+      dl { display: grid; grid-template-columns: 1fr 1fr 1fr; border-block: 1px solid var(--line); margin: 0 0 .4rem; }
+      dl div { padding: .8rem 1rem .8rem 0; }
+      dt, .note { color: var(--quiet); }
+      dd { margin: .15rem 0 0; font-weight: 600; }
+      section { padding: 1.15rem 0; border-bottom: 1px solid var(--line); }
+      section > p { margin: .35rem 0 .8rem; }
+      button { font-size: .86rem; border: 1px solid #899184; color: inherit; background: transparent; border-radius: 4px; padding: .5rem .8rem; cursor: pointer; }
+      button.primary { background: var(--key); border-color: var(--key); color: #1c160f; font-weight: 650; }
+      button:disabled { opacity: .5; cursor: default; }
+      :is(a,button,summary):focus-visible { outline: 2px solid var(--key); outline-offset: 3px; }
+      output { display: block; color: var(--quiet); font-size: .86rem; overflow-wrap: anywhere; margin-top: .6rem; }
+      output[data-state="error"] { color: #ffaf9e; }
+      output[data-state="complete"] { color: #bbdca7; }
+      [hidden] { display: none !important; }
+      details { margin: .8rem 0; }
+      summary { cursor: pointer; }
+      pre { overflow: auto; max-height: 22rem; padding: .8rem; border: 1px solid var(--line); font-size: .75rem; }
+      table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      th, td { text-align: right; padding: .35rem; border-bottom: 1px solid var(--line); }
+      th:first-child, td:first-child { text-align: left; }
+      .note { font-size: .89rem; }
+      @media (max-width: 520px) { dl { grid-template-columns: 1fr 1fr; } dl div:last-child { grid-column: 1 / -1; padding-top: 0; } header { padding-top: 1.6rem; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav aria-label="Lab navigation"><a href="./">← Cockpit</a><span>SPACESHIP / RESEARCH</span></nav>
+      <header>
+        <p class="eyebrow">Experiment 01 · creative steering</p>
+        <h1>Transfer lab</h1>
+        <p>Can one model lend another its tension knob? Fit a change of coordinates on paired story openings, then see what it does to endings neither model saw during the fit.</p>
+      </header>
+      <dl aria-label="Fixed experiment configuration">
+        <div><dt>Donor</dt><dd>LFM3 1.7B</dd></div>
+        <div><dt>Recipient</dt><dd>Qwen3.5 2B</dd></div>
+        <div><dt>Intervention</dt><dd>Tension · layer 8</dd></div>
+      </dl>
+      <section aria-labelledby="fit-title">
+        <h2 id="fit-title">1. Check the fit</h2>
+        <p>Send four points with a known rotation and scale to the Laravel Rust service. No model download. This checks the math and connection, not model behavior.</p>
+        <button id="check-fit" type="button">Check the fit</button>
+        <output id="fit-status" aria-live="polite">Not checked.</output>
+      </section>
+      <section aria-labelledby="experiment-title">
+        <h2 id="experiment-title">2. Test the dial on real models</h2>
+        <p>The browser loads one model at a time. First use downloads about <strong>2.47 GB</strong> of weights plus runtime files. Chrome or Edge needs WebGPU with <code>shader-f16</code>.</p>
+        <p class="note">Only numeric activations from fixed public examples and the donor direction go to the local fit service. Your cockpit story and API keys are not inputs.</p>
+        <div class="actions"><button id="run" class="primary" type="button">Run model experiment</button><button id="cancel" type="button" hidden>Cancel run</button></div>
+        <output id="run-status" aria-live="polite">No model result yet.</output>
+      </section>
+      <section id="results" aria-labelledby="results-title" hidden>
+        <h2 id="results-title">3. Read the evidence</h2>
+        <p id="fit-summary"></p>
+        <table><thead><tr><th scope="col">Control</th><th scope="col">High gap</th><th scope="col">Low gap</th><th scope="col">Effect</th></tr></thead><tbody id="score-rows"></tbody></table>
+        <p class="note">Gap is the tense ending’s mean log probability minus the relaxed ending’s, in nats per token. Effect is half the high-knob gap minus half the low-knob gap. A positive effect favors tension; the paired map should beat the shuffled control. This is not a rating of generated prose.</p>
+        <details><summary>Per-story scores and model revisions</summary><pre id="report"></pre></details>
+        <div class="actions"><button id="export" type="button">Download JSON report</button><button id="apply" type="button">Use mapped tension in cockpit</button></div>
+        <output id="apply-status" aria-live="polite"></output>
+      </section>
+      <footer class="note"><p>Based on <a href="https://hazyresearch.stanford.edu/blog/2026-11-25-platos-key">Plato’s Key</a> and <a href="https://github.com/philippe-page/spaceship-local">Spaceship Local</a>. The paper tested factual state replacement; this lab tests an additive writing control.</p></footer>
+    </main>
+    <script type="module" src="/src/lab/page.ts"></script>
+  </body>
+</html>

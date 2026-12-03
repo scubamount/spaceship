@@ -1,7 +1,9 @@
+import { TRANSFER_DIMENSION, TRANSFER_RECIPIENT } from "../lab/fixtures.ts"
 import { CATALOG, gradeIndexOf, optionIndexAt, type Control, type Dimension } from "../text/dimension.ts"
 import type { Setting } from "../text/realization.ts"
 import { charactersOf } from "./characters.ts"
 import { joined, LOCAL_STORY_PROMPT, type Engine } from "./model.ts"
+import type { TensionPreset } from "./transfer-preset.ts"
 
 /**
  * Steering vectors by contrastive activation addition: the same story openings are read under instructions for each pole or option, and the mean
@@ -9,8 +11,12 @@ import { joined, LOCAL_STORY_PROMPT, type Engine } from "./model.ts"
  */
 
 type Direction = Record<number, Float32Array>
+type AxisDirection = Direction | TensionPreset
 
 export type Vectors = Awaited<ReturnType<typeof findVectors>>
+
+/** Measured high-minus-neutral and low-minus-neutral layer-output changes, in units of the saved full-strength push. */
+export type TransferWitness = { positive: number; negative: number }
 
 /** Returns what `make` works out, from where it was kept under `recipe` if it has been worked out before. */
 type Keep = (recipe: string, make: () => Promise<Float32Array<ArrayBuffer>>) => Promise<Float32Array>
@@ -42,8 +48,15 @@ const OPENINGS = [
 /** The catalog's axes that are the same for every story. Its `focus` is made of a story's characters, when the menu offers it. */
 export const GENERIC = CATALOG.filter((dimension) => dimension.name !== FOCUS)
 
-export async function findVectors(engine: Engine, keep: Keep) {
+export async function findVectors(engine: Engine, keep: Keep, tension?: TensionPreset) {
   const { steerLayers, hidden } = engine
+  if (tension) {
+    if (engine.id !== TRANSFER_RECIPIENT) throw new Error(`transferred tension requires ${TRANSFER_RECIPIENT}`)
+    if (tension.mapped.length !== hidden || !steerLayers.includes(tension.layer))
+      throw new Error("the loaded model cannot apply the saved tension preset at its layer and width")
+  }
+  const imported = tension && Promise.resolve({ high: tension })
+  let zero: Float32Array | undefined
   const directions = new Map<string, Promise<Record<string, Direction>>>()
   const ends = await tails(OPENINGS, LOCAL_STORY_PROMPT, 1)
   const norms = Object.fromEntries(steerLayers.map((layer) => [layer, mean(ends.map((end) => Math.hypot(...end[layer])))]))
@@ -51,7 +64,8 @@ export async function findVectors(engine: Engine, keep: Keep) {
   return { directionsOf, residualAdds, push, targetOf, menu }
 
   /** A character focus is read against the story as it was when first offered, since its options name the story's people. */
-  function directionsOf(dimension: Dimension, story = "") {
+  function directionsOf(dimension: Dimension, story = ""): Promise<Record<string, AxisDirection>> {
+    if (imported && dimension.name === TRANSFER_DIMENSION && dimension.kind === "scale") return imported
     const key = JSON.stringify(dimension)
     if (!directions.has(key))
       directions.set(key, dimension.name === FOCUS && story ? extract(dimension, [story.slice(-FOCUS_CONTEXT_CHARS)]) : keptDirections(dimension))
@@ -113,12 +127,21 @@ export async function findVectors(engine: Engine, keep: Keep) {
       const [value, amount] =
         dimension.kind === "scale" ? ["high", (2 * position - 1) * strength] : [dimension.options[optionIndexAt(dimension.options.length, position)], strength]
       const pushed = push(found[value], amount)
-      for (const layer of steerLayers) adds[layer].forEach((_, i) => (adds[layer][i] += pushed[layer][i]))
+      for (const layer of steerLayers) {
+        const delta = pushed[layer]
+        if (delta !== zero) adds[layer].forEach((_, i) => (adds[layer][i] += delta[i]))
+      }
     }
     return adds
   }
 
-  function push(direction: Direction, amount: number) {
+  function push(direction: AxisDirection, amount: number) {
+    // The transferred direction includes the donor gain and the learned map's scale. Only the signed knob amount remains.
+    if ("mapped" in direction)
+      return perLayer((layer) => {
+        if (layer !== direction.layer || amount === 0) return (zero ??= new Float32Array(hidden))
+        return amount === 1 ? direction.mapped : direction.mapped.map((value) => value * amount)
+      })
     return perLayer((layer) => direction[layer].map((value) => value * amount * GAIN * norms[layer]))
   }
 
@@ -144,7 +167,7 @@ export async function findVectors(engine: Engine, keep: Keep) {
     if (!free.length) return []
 
     const { ids } = engine.storyTokens(text)
-    const tries: { name: string; direction: Direction }[] = []
+    const tries: { name: string; direction: AxisDirection }[] = []
     for (const dimension of free) {
       for (const direction of Object.values(await directionsOf(dimension, text))) tries.push({ name: dimension.name, direction })
     }
@@ -167,12 +190,47 @@ export async function findVectors(engine: Engine, keep: Keep) {
     } finally {
       engine.release(read)
     }
-    return free.sort((a, b) => mean(shifts.get(b.name)!) - mean(shifts.get(a.name)!)).slice(0, size)
+    const offered = free.sort((a, b) => mean(shifts.get(b.name)!) - mean(shifts.get(a.name)!)).slice(0, size)
+    if (imported && offered.length) {
+      // In the explicit experiment, even a weak measured effect must be selectable. Keep the remaining ranking intact.
+      const axis = free.find(({ name }) => name === TRANSFER_DIMENSION)
+      if (axis && !offered.includes(axis)) offered[offered.length - 1] = axis
+    }
+    return offered
   }
 
   function perLayer<T>(of: (layer: number) => T): Record<number, T> {
     return Object.fromEntries(steerLayers.map((layer) => [layer, of(layer)]))
   }
+}
+
+/** One opt-in launch probe, using the same knobs and graph inputs as generation. The text is fixed; no cockpit story is read. */
+export async function measureTensionWitness(engine: Engine, vectors: Vectors, { layer, mapped }: TensionPreset): Promise<TransferWitness> {
+  const dimension = GENERIC.find((axis) => axis.name === TRANSFER_DIMENSION && axis.kind === "scale")!
+  const pushes = await Promise.all([1, 0, 0.5].map((position) => vectors.residualAdds([{ dimension, position, strength: 1 }])))
+  const ids = engine.encode("The lamp")
+  const steer = Object.fromEntries(engine.steerLayers.map((at) => [at, pushes.map((push) => push[at])]))
+  const { residuals } = await engine.forward([ids, ids, ids], { steer, residuals: true })
+  const state = residuals[layer]
+  const row = ids.length * engine.hidden
+  if (!row || state?.length !== 3 * row) throw new Error("unexpected residual shape in the tension transfer witness")
+
+  // Layout is (batch, tokens, hidden). Compare the last token of each row in *observed* FP16 residuals, not the requested ONNX inputs.
+  const last = row - engine.hidden
+  let squaredNorm = 0,
+    highDot = 0,
+    lowDot = 0
+  for (let i = 0; i < mapped.length; i++) {
+    const delta = mapped[i]
+    const neutral = state[2 * row + last + i]
+    squaredNorm += delta * delta
+    highDot += (state[last + i] - neutral) * delta
+    lowDot += (state[row + last + i] - neutral) * delta
+  }
+  const positive = highDot / squaredNorm
+  const negative = lowDot / squaredNorm
+  if (!Number.isFinite(positive) || !Number.isFinite(negative)) throw new Error("nonfinite projection in the tension transfer witness")
+  return { positive, negative }
 }
 
 function instruction(dimension: Dimension, value: string) {

@@ -36,6 +36,7 @@ export function reloadAs(mode: Mode) {
   const url = new URL(location.href)
   url.searchParams.delete("live")
   url.searchParams.delete("local")
+  url.searchParams.delete("plato")
   if (mode === "flight") url.searchParams.set("live", "true")
   if (mode === "local") url.searchParams.set("local", "true")
   location.assign(url)

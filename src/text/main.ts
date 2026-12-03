@@ -61,6 +61,7 @@ const soundToggle = $<HTMLButtonElement>("#sound-toggle")
 const modeToggle = $<HTMLButtonElement>("#mode-toggle")
 const insideToggle = $<HTMLButtonElement>("#inside-toggle")
 const extraLink = $<HTMLAnchorElement>("#extra-link")
+const transferLink = $<HTMLAnchorElement>("#transfer-link")
 const railElement = $("#rail")
 const style = getComputedStyle(element)
 await document.fonts.load(style.font)
@@ -156,7 +157,16 @@ const localLaunch = createLocalLaunch({
   list: $("#local-models"),
   status: $<HTMLOutputElement>("#local-status"),
   isLocal: mode === "local",
-  onLayout: inside.lay,
+  onLayout: (layout) => {
+    inside.lay(layout)
+    if (layout.transferredTension) {
+      transferLink.textContent = "tension: mapped · L8"
+      const witness = layout.transferWitness
+      transferLink.title = witness
+        ? `Measured layer-8 residual projection on the saved direction: high ${witness.positive.toPrecision(5)}, low ${witness.negative.toPrecision(5)}. Open the transfer lab.`
+        : "Transferred LFM3 tension is active on Qwen layer 8. Open the transfer lab."
+    }
+  },
 })
 bindModeToggle(modeToggle, launchDialog, mode, localLaunch.refresh)
 if (mode === "local") localLaunch.start()
@@ -382,7 +392,7 @@ function prepareWords() {
   return prepared.layout
 }
 
-/** What the pointer frames as the hand nears it: the main knob (labelled with its word count), each future knob, each attention box line by line (labelled with its relevance), and the tray's toggles and extra link. */
+/** What the pointer frames as the hand nears it: the main knob, future knobs, attention boxes, and tray controls. */
 function pointerTargets(): PointerTarget[] {
   const leads = attention.leads()
   return [
@@ -399,6 +409,7 @@ function pointerTargets(): PointerTarget[] {
     { rects: [modeToggle.getBoundingClientRect()], pad: TRAY_PAD_PX, isHotOnHover: true, wake: modeToggle },
     ...(insideToggle.hidden ? [] : [{ rects: [insideToggle.getBoundingClientRect()], pad: TRAY_PAD_PX, isHotOnHover: true, wake: insideToggle }]),
     { rects: [soundToggle.getBoundingClientRect()], pad: TRAY_PAD_PX, isHotOnHover: true, wake: soundToggle },
+    { rects: [transferLink.getBoundingClientRect()], pad: TRAY_PAD_PX, isHotOnHover: true, wake: transferLink },
     { rects: [extraLink.getBoundingClientRect()], pad: TRAY_PAD_PX, isHotOnHover: true, wake: extraLink },
   ]
 }

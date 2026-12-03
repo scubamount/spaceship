@@ -8,7 +8,8 @@ import { complete, type CompletionChunk, type LocalCompletion } from "./generati
 import type { LayerKind } from "./instruments.ts"
 import { loadEngine, type Engine } from "./model.ts"
 import { deleteModel, fetchModel, isDownloaded, kept, MODELS, type Model, type ModelFiles } from "./models.ts"
-import { findVectors, GENERIC, type Vectors } from "./steering.ts"
+import { findVectors, GENERIC, measureTensionWitness, type TransferWitness, type Vectors } from "./steering.ts"
+import { loadTensionPreset } from "./transfer-preset.ts"
 
 export type EngineModel = {
   id: string
@@ -19,7 +20,7 @@ export type EngineModel = {
 
 export type EngineHealth = { models: EngineModel[]; unsupported?: string }
 
-export type ModelLayout = { model: string; layers: LayerKind[] }
+export type ModelLayout = { model: string; layers: LayerKind[]; transferredTension?: true; transferWitness?: TransferWitness }
 
 export type LoadProgress = { status: "downloading"; done: number; total: number } | { status: "loading" } | { status: "ready" }
 
@@ -29,7 +30,7 @@ type Nothing = Record<string, never>
 /** What the page asks of the engine: each request's body, and the items that answer it. */
 export type Routes = {
   health: [Nothing, EngineHealth]
-  load: [OfModel, LoadProgress]
+  load: [OfModel & { transferredTension?: true }, LoadProgress]
   download: [OfModel, LoadProgress]
   delete: [OfModel, never]
   layers: [Nothing, ModelLayout]
@@ -46,7 +47,7 @@ type Answers = { [Route in keyof Routes]: (body: Routes[Route][0], signal: Abort
 const PROGRESS_INTERVAL_MS = 500
 
 export function createHost() {
-  let loaded: { engine: Engine; vectors: Vectors } | undefined
+  let loaded: { engine: Engine; vectors: Vectors; transferredTension?: true; transferWitness?: TransferWitness } | undefined
   let preparing: ReturnType<typeof prepare> | undefined
   const fetching = new Map<string, { done: number; files: Promise<ModelFiles> }>()
 
@@ -54,14 +55,14 @@ export function createHost() {
     health: async function* () {
       yield await health()
     },
-    load: ({ model }) => load(model),
+    load: ({ model, transferredTension }) => load(model, transferredTension),
     download: ({ model }) => download(model),
     delete: async function* ({ model }) {
       await deleteModel(modelOf(model))
     },
     layers: async function* () {
-      const { engine } = await ready()
-      yield { model: engine.name, layers: engine.layerKinds }
+      const { engine, transferredTension, transferWitness } = await ready()
+      yield { model: engine.name, layers: engine.layerKinds, ...(transferredTension && { transferredTension, transferWitness }) }
     },
     complete: async function* (request, signal) {
       const { engine, vectors } = await ready()
@@ -94,7 +95,8 @@ export function createHost() {
 
   /** A request that arrives while a model loads waits for it. */
   async function ready() {
-    await preparing?.ready.catch(() => {})
+    if (preparing?.transferredTension) await preparing.ready
+    else await preparing?.ready.catch(() => {})
     if (!loaded) throw new Error("no model loaded")
     return loaded
   }
@@ -105,10 +107,10 @@ export function createHost() {
   }
 
   /** A page that stops listening leaves the load running. */
-  async function* load(id: string): AsyncGenerator<LoadProgress> {
+  async function* load(id: string, transferredTension?: true): AsyncGenerator<LoadProgress> {
     const model = modelOf(id)
-    if (loaded?.engine.id !== id) {
-      const current = preparing?.id === id ? preparing : (preparing = prepare(model))
+    if (loaded?.engine.id !== id || loaded.transferredTension !== transferredTension) {
+      const current = preparing?.id === id && preparing.transferredTension === transferredTension ? preparing : (preparing = prepare(model, transferredTension))
       yield* follow(current.ready, () => current.progress())
     }
     yield { status: "ready" }
@@ -121,18 +123,23 @@ export function createHost() {
     yield* follow(transfer.files, (): LoadProgress => ({ status: "downloading", done: transfer.done, total: model.size }))
   }
 
-  function prepare(model: Model) {
-    const state = { id: model.id, progress: (): LoadProgress => ({ status: "loading" }), ready: Promise.resolve() }
+  function prepare(model: Model, transferredTension?: true) {
+    // Never let concurrent cockpit requests fall back to an older native model after a failed opt-in.
+    if (transferredTension) loaded = undefined
+    const state = { id: model.id, transferredTension, progress: (): LoadProgress => ({ status: "loading" }), ready: Promise.resolve() }
     state.ready = (async () => {
+      const preset = transferredTension ? await loadTensionPreset(model) : undefined
       const isNew = !(await isDownloaded(model))
       const transfer = fetchOnce(model)
       if (isNew) state.progress = () => ({ status: "downloading", done: transfer.done, total: model.size })
       const files = await transfer.files
       state.progress = () => ({ status: "loading" })
       const engine = await loadEngine(model, files)
-      const vectors = await findVectors(engine, (recipe, make) => kept(model, recipe, make))
+      const vectors = await findVectors(engine, (recipe, make) => kept(model, recipe, make), preset)
+      const transferWitness = preset ? await measureTensionWitness(engine, vectors, preset) : undefined
       for (const dimension of GENERIC) await vectors.directionsOf(dimension)
-      loaded = { engine, vectors }
+      if (preparing !== state) throw new Error("model load superseded by another load")
+      loaded = { engine, vectors, transferredTension, transferWitness }
     })().finally(() => {
       if (preparing === state) preparing = undefined
     })

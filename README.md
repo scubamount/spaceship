@@ -1,8 +1,28 @@
-# 🕹️ Spaceship Local
+# Spaceship Local: Plato’s Key transfer spike
 
-Steer your ideas in realtime, space pilot style, with a model that runs on your own machine.
+Can a tension knob learned on LFM3 steer Qwen without adding a style instruction to the story prompt? This branch keeps the original cockpit, instruments the two pinned local models, and uses a local Laravel Rust service to fit the transfer. **A successful fit is not evidence that the dial works.** The lab scores held-out continuations against unsteered, native, and shuffled-pair controls.
 
-Spaceship Local is a fork of [Chuanqi Sun's Spaceship IDE](https://github.com/chuanqisun/spaceship) that adds a local mode. Alongside the original flight mode, which steers hosted models through their prompts, it can run a small open model in the browser on WebGPU and steer it from the inside, with no API keys, no server and nothing to install. Apart from this introduction and the Local mode section, the README is the original project's, written by its author, and the demos it links run the original.
+**First measured result:** the recipient’s layer-8 residual moved in the commanded direction at both knob poles, but the transferred dial did not favor tense endings on average across four held-out stories. The native Qwen dial produced a positive average effect; the paired map did not beat the shuffled map. [Measured result and interpretation](docs/spike.md#first-measured-result) · [original browser report](docs/results/tension-layer-8.json).
+
+## Run the spike
+
+Use Rust 1.99 or newer and a current Node.js with npm. From the repository root:
+
+```sh
+npm ci
+npm run build
+cargo run --locked --manifest-path web/Cargo.toml
+```
+
+Open `http://127.0.0.1:4179/` and select **transfer lab** in the cockpit tray. **Check the fit** exercises the real Rust route with a known rotation; it needs no GPU or model weights. **Run model experiment** is separate: first use fetches about 2.47 GB of model weights plus runtime files. It requires a WebGPU browser with `shader-f16`. No API keys or Laravel Cloud account are needed.
+
+The model run compares one fixed donor, recipient, story dimension, and zero-based layer. Download its JSON report before leaving the page. **Use mapped tension in cockpit** saves the measured direction in this browser and launches the recipient. Opening the ordinary cockpit URL leaves native steering unchanged.
+
+[Experiment design and acceptance](docs/spike.md) · [Spaceship IDE](docs/research/spaceship.md) · [Spaceship Local](docs/research/spaceship-local.md) · [Plato’s Key](docs/research/platos-key.md) · [Laravel Rust](docs/research/laravel-rust.md)
+
+## Upstream cockpit
+
+[Spaceship Local](https://github.com/philippe-page/spaceship-local) is the WebGPU fork of [Spaceship IDE](https://github.com/chuanqisun/spaceship). The original simulator, hosted flight mode, and native local mode remain available. The demos below show the original project, not this transfer experiment.
 
 ![Screencast](./extra/screencast.gif)
 

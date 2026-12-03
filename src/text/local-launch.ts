@@ -1,4 +1,5 @@
 import { showError } from "../dom.ts"
+import { TRANSFER_DIMENSION, TRANSFER_RECIPIENT } from "../lab/fixtures.ts"
 import { streamEngine, type EngineModel, type LoadProgress, type ModelLayout } from "../llm/local-engine.ts"
 import { reloadAs } from "./live-mode.ts"
 
@@ -10,6 +11,7 @@ type LocalLaunchOptions = { dialog: HTMLDialogElement; list: HTMLElement; status
 
 /** A model lives only as long as its page, so one launched from another mode is only downloaded here, and the page reloads in local mode to load it. */
 export function createLocalLaunch({ dialog, list, status, isLocal, onLayout }: LocalLaunchOptions) {
+  const transferredTension = isLocal && new URL(location.href).searchParams.get("plato") === TRANSFER_DIMENSION
   const form = dialog.querySelector("form")!
   const engines = form.querySelector<HTMLFieldSetElement>(".engines")!
   const keys = form.querySelector<HTMLFieldSetElement>(".keys")!
@@ -39,7 +41,7 @@ export function createLocalLaunch({ dialog, list, status, isLocal, onLayout }: L
     } catch (error) {
       showError(status, error)
     }
-    check(picked ?? localStorage.getItem(MODEL_STORAGE) ?? FLIGHT)
+    check(picked ?? (transferredTension ? TRANSFER_RECIPIENT : localStorage.getItem(MODEL_STORAGE)) ?? FLIGHT)
   }
 
   async function listModels() {
@@ -67,7 +69,7 @@ export function createLocalLaunch({ dialog, list, status, isLocal, onLayout }: L
   /** A page that starts in local mode loads the model last launched, with the dialog up until it is ready. */
   function start() {
     dialog.showModal()
-    const chosen = localStorage.getItem(MODEL_STORAGE)
+    const chosen = transferredTension ? TRANSFER_RECIPIENT : localStorage.getItem(MODEL_STORAGE)
     if (!chosen) return refresh()
     listModels().then(
       () => check(chosen),
@@ -79,7 +81,7 @@ export function createLocalLaunch({ dialog, list, status, isLocal, onLayout }: L
   async function launch(id: string) {
     const isDone = isLocal ? await follow("load", id, describe({ status: "loading" })) : await follow("download", id)
     if (!isDone) return
-    localStorage.setItem(MODEL_STORAGE, id)
+    if (!transferredTension) localStorage.setItem(MODEL_STORAGE, id)
     if (!isLocal) return reloadAs("local")
     for await (const layout of streamEngine("layers", {}, AbortSignal.timeout(HEALTH_TIMEOUT_MS))) onLayout(layout)
     dialog.close()
@@ -109,7 +111,8 @@ export function createLocalLaunch({ dialog, list, status, isLocal, onLayout }: L
     engines.disabled = launchButton.disabled = true
     status.value = firstMessage
     try {
-      for await (const progress of streamEngine(route, { model: id }, signal)) status.value = describe(progress)
+      const body = route === "load" && transferredTension ? { model: id, transferredTension: true as const } : { model: id }
+      for await (const progress of streamEngine(route, body, signal)) status.value = describe(progress)
       return true
     } catch (error) {
       if (signal.aborted) return false
